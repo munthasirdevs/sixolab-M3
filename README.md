@@ -4,9 +4,11 @@ The site uses plain HTML, CSS, and JavaScript, compiled Tailwind CSS, and local 
 
 ## Run locally
 
-Use Node.js 22.13 or later. Run `npm start` from this folder and open [the local site](http://127.0.0.1:4173/). The generated pages, CSS, fonts, and GSAP files are already present, so the preview requires no install or CDN.
+Open `index.html` directly for a static preview, or serve this folder from a static web host. The generated HTML, styles, fonts, and browser scripts are included.
 
-After changing page templates or Tailwind classes, run `npm install` and `npm run build`. Page templates live in `src/site.mjs`, the capability library lives in `src/catalog.mjs`, and custom styles live in `assets/site.css`.
+For shared browser storage across pages, online inquiries, and staff access, use Node.js 22.13 or later. Run `npm start` from this folder and open [the local site](http://127.0.0.1:4173/).
+
+After changing page templates, JavaScript, or Tailwind classes, run `npm install` and `npm run build`. Page templates live in `src/site.mjs`, the capability library lives in `src/catalog.mjs`, and custom styles live in `assets/site.css`.
 
 ## Enable inquiries
 

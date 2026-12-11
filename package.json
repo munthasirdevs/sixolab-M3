@@ -1,15 +1,18 @@
-﻿{
+{
   "name": "sixolab-digital-flagship",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "start": "node server.mjs",
-    "build": "node src/site.mjs && node src/tailwind.mjs"
+    "build": "node src/site.mjs && node src/tailwind.mjs && esbuild src/main.mjs --bundle --format=iife --target=es2022 --outfile=assets/site.js"
   },
   "devDependencies": {
     "@tailwindcss/node": "4.3.5",
+    "esbuild": "0.25.12",
     "tailwindcss": "4.3.5"
   }
 }
