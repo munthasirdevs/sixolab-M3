@@ -1,7 +1,15 @@
-﻿import { $, all } from './ui.mjs';
+﻿import { $, all, sitePath, loadConfig } from './ui.mjs';
 
-if (location.pathname === '/' && location.hash === '#lab') {
-  location.replace('/connect/' + location.search + '#lab');
+import { mountBuilder } from './builder.mjs';
+import { mountCatalog, mountEcosystem } from './catalog-ui.mjs';
+import { mountDiscovery } from './discovery.mjs';
+import { mountInquiry } from './inquiry.mjs';
+import { mountLab } from './lab.mjs';
+import { mountStaff } from './staff.mjs';
+
+const route = document.documentElement.dataset.route;
+if (route === '/' && location.hash === '#lab') {
+  location.replace(sitePath('/connect/' + location.search + '#lab'));
 }
 
 const header = $('.site-header');
@@ -26,10 +34,73 @@ document.addEventListener('keydown', (event) => {
 matchMedia('(min-width:768px)').addEventListener('change', () => toggleMenu(false));
 function headerState() {
   if (!header) return;
-  header.classList.toggle('is-scrolled', scrollY > 18);
+  const atLanding = route === '/' && scrollY <= 0;
+  header.classList.toggle('is-scrolled', route === '/' ? !atLanding : scrollY > 18);
+  if (atLanding && menuOpen) toggleMenu(false);
 }
 headerState();
+addEventListener('pageshow', headerState);
 addEventListener('scroll', headerState, { passive: true });
+
+function paintAboutRoadmap(roadmap) {
+  const canvas = $('canvas', roadmap);
+  const { width, height, left, top } = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.scale(dpr, dpr);
+
+  const points = all('.about-roadmap-node', roadmap).map((node) => {
+    const rect = node.getBoundingClientRect();
+    return [rect.left + rect.width / 2 - left, rect.top + rect.height / 2 - top];
+  });
+  const anchors = [[0, points[0][1] + height * .14], ...points, [width, points.at(-1)[1] - height * .14]];
+  const slopes = anchors.map((_, index) => {
+    const [leftX, leftY] = anchors[Math.max(0, index - 1)];
+    const [rightX, rightY] = anchors[Math.min(anchors.length - 1, index + 1)];
+    return (rightY - leftY) / (rightX - leftX);
+  });
+  function trace() {
+    context.beginPath();
+    context.moveTo(...anchors[0]);
+    anchors.slice(1).forEach(([x, y], index) => {
+      const [previousX, previousY] = anchors[index];
+      const bend = (x - previousX) / 3;
+      context.bezierCurveTo(previousX + bend, previousY + bend * slopes[index], x - bend, y - bend * slopes[index + 1], x, y);
+    });
+  }
+
+  const fill = context.createLinearGradient(0, 0, 0, height);
+  fill.addColorStop(0, '#ff6b372b');
+  fill.addColorStop(1, '#6b0f1205');
+  trace();
+  context.lineTo(width, height);
+  context.lineTo(0, height);
+  context.closePath();
+  context.fillStyle = fill;
+  context.fill();
+
+  const stroke = context.createLinearGradient(0, 0, width, 0);
+  stroke.addColorStop(0, '#702a1d');
+  stroke.addColorStop(.26, '#ff5a1f');
+  stroke.addColorStop(1, '#ff8b5c');
+  trace();
+  context.strokeStyle = stroke;
+  context.lineWidth = 3;
+  context.shadowColor = '#ff5a1f8a';
+  context.shadowBlur = 12;
+  context.stroke();
+}
+
+const aboutRoadmap = $('.about-roadmap-visual');
+if (aboutRoadmap) {
+  paintAboutRoadmap(aboutRoadmap);
+  new ResizeObserver(() => paintAboutRoadmap(aboutRoadmap)).observe(aboutRoadmap);
+}
 
 const motion = window.gsap;
 const trigger = window.ScrollTrigger;
@@ -50,9 +121,9 @@ if (motion && trigger) {
     if (arches) {
       motion.from(arches, { opacity: .55, y: 13, duration: 1.15, ease: 'power3.out', clearProps: 'opacity,transform', scrollTrigger: { trigger: '#complexity', start: 'top 88%', once: true } });
     }
-    const aboutEmblem = $('.about-emblem');
-    if (aboutEmblem) {
-      motion.from(aboutEmblem, { opacity: .65, y: 18, duration: 1.06, ease: 'power3.out', clearProps: 'opacity,transform', scrollTrigger: { trigger: '.about-visual', start: 'top 87%', once: true } });
+    const aboutCore = $('.about-core');
+    if (aboutCore) {
+      motion.from(aboutCore, { opacity: .7, y: 10, duration: .86, ease: 'power3.out', clearProps: 'opacity,transform', scrollTrigger: { trigger: aboutCore, start: 'top 90%', once: true } });
     }
   });
   mm.add('(min-width: 960px) and (prefers-reduced-motion: no-preference)', () => {
@@ -60,48 +131,42 @@ if (motion && trigger) {
     if (!hero || !visual) return;
     motion.to(visual, {
       y: -14, ease: 'none',
-      scrollTrigger: { trigger: hero, start: () => 'top ' + (header?.offsetHeight ?? 0) + 'px', end: 'bottom top', scrub: .8 },
+      scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: .8 },
     });
   });
 }
 
 const mounts = [
-  ['#lab-app', './lab.mjs', 'mountLab'],
-  ['#catalog-app', './catalog-ui.mjs', 'mountCatalog'],
-  ['#ecosystem-app', './catalog-ui.mjs', 'mountEcosystem'],
-  ['#builder-app', './builder.mjs', 'mountBuilder'],
-  ['#discovery-app', './discovery.mjs', 'mountDiscovery'],
-  ['#inquiry-app', './inquiry.mjs', 'mountInquiry'],
-  ['#staff-app', './staff.mjs', 'mountStaff'],
+  ['#lab-app', mountLab],
+  ['#catalog-app', mountCatalog],
+  ['#ecosystem-app', mountEcosystem],
+  ['#builder-app', mountBuilder],
+  ['#discovery-app', mountDiscovery],
+  ['#inquiry-app', mountInquiry],
+  ['#staff-app', mountStaff],
 ];
-const initialLabAnchor = location.hash === '#lab' ? $('#lab') : null;
-const pendingMounts = [];
-for (const [selector, file, mount] of mounts) {
+for (const [selector, mount] of mounts) {
   const element = $(selector);
-  if (element) {
-    const pending = import(file).then((mod) => mod[mount](element)).catch((error) => {
-      console.error(error);
-      element.innerHTML = '<p class="tool-note" role="alert">This tool could not load. Reload the page to try again.</p>';
-    });
-    pendingMounts.push(pending);
+  if (!element) continue;
+  try {
+    mount(element);
+  } catch (error) {
+    console.error(error);
+    element.innerHTML = '<p class="tool-note" role="alert">This tool could not load. Reload the page to try again.</p>';
   }
 }
-if (initialLabAnchor) {
-  Promise.all(pendingMounts).then(() => {
-    if (location.hash === '#lab') initialLabAnchor.scrollIntoView({ behavior: 'instant', block: 'start' });
-  });
-}
+if (location.hash === '#lab') $('#lab')?.scrollIntoView({ behavior: 'instant', block: 'start' });
 
 function approvedImage(src, alt) {
   const image = new Image();
-  image.src = src;
+  image.src = sitePath(src);
   image.alt = alt;
   image.loading = 'lazy';
   return image;
 }
 
 if ($('[data-booking], [data-work-stage], [data-founder-art]')) {
-  fetch('/api/config').then((response) => response.ok ? response.json() : null).then((config) => {
+  loadConfig().then((config) => {
     if (!config) return;
     for (const link of all('[data-booking]')) {
       if (config.booking) {
@@ -120,7 +185,7 @@ if ($('[data-booking], [data-work-stage], [data-founder-art]')) {
       const preview = document.createElement('div');
       preview.className = 'preview';
       const image = approvedImage(config.desktop, 'FameWoven website, desktop view');
-      if (config.mobile && location.pathname.startsWith('/work/')) {
+      if (config.mobile && route.startsWith('/work/')) {
         let mode = 'desktop';
         const select = document.createElement('div');
         select.className = 'pills';
@@ -133,7 +198,7 @@ if ($('[data-booking], [data-work-stage], [data-founder-art]')) {
           button.addEventListener('click', () => {
             mode = key;
             preview.dataset.mode = mode;
-            image.src = config[key];
+            image.src = sitePath(config[key]);
             image.alt = 'FameWoven website, ' + mode + ' view';
             all('button', select).forEach((control) => control.setAttribute('aria-pressed', String(control === button)));
           });

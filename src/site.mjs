@@ -1,5 +1,6 @@
 ﻿import { mkdirSync, writeFileSync } from 'node:fs';
-import { moduleList } from './catalog.mjs';
+import { moduleById, moduleList } from './catalog.mjs';
+import { relativeSitePath } from './paths.mjs';
 
 const shapes = {
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
@@ -44,9 +45,10 @@ function footer() {
 
 function page(route, title, description, body) {
   const home = route === '/';
+  const root = '../'.repeat(route.split('/').filter(Boolean).length) || './';
   if (!home) mkdirSync(route.slice(1), { recursive: true });
-  writeFileSync(route.slice(1) + 'index.html', `<!doctype html>
-<html lang="en" data-type="service" data-motion="custom">
+  const html = `<!doctype html>
+<html lang="en" data-type="service" data-motion="custom" data-root="${root}" data-route="${route}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -67,7 +69,7 @@ function page(route, title, description, body) {
   <link rel="stylesheet" href="/assets/site.css">
   <script defer src="/assets/vendor/gsap.min.js"></script>
   <script defer src="/assets/vendor/ScrollTrigger.min.js"></script>
-  <script type="module" src="/src/main.mjs"></script>
+  <script defer src="/assets/site.js"></script>
 </head>
 <body id="top" class="min-h-screen ${home ? 'home' : ''}">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -78,7 +80,13 @@ function page(route, title, description, body) {
   <noscript><p class="wrap no-script">Enable JavaScript to use the interactive tools.</p></noscript>
 </body>
 </html>
-`);
+`;
+  const output = html.replace(/\b(href|src|srcset|imagesrcset)="([^"]+)"/g, (attribute, name, value) => {
+    if (!value.startsWith('/')) return attribute;
+    const paths = value.replace(/(^|,\s*)(\/[^\s,]*)/g, (_, separator, path) => separator + relativeSitePath(path, root));
+    return name + '="' + paths + '"';
+  });
+  writeFileSync(route.slice(1) + 'index.html', output);
 }
 
 const section = (id, body, variant = '') => `<section id="${id}" class="section ${variant}"><div class="wrap">${body}</div></section>`;
@@ -116,27 +124,63 @@ function disconnectedWorkflow() {
 }
 
 function aboutSection() {
-  const approach = [
-    ['target', 'Map the workflow', 'See where requests, information, and decisions move.'],
-    ['spark', 'Design the experience', 'Make it clear how customers and staff get things done.'],
-    ['link', 'Connect the tools', 'Link the software and automation that support the work.'],
+  const audience = [
+    ['Teams using disconnected tools', 'Give requests, records, and handoffs a shared path.'],
+    ['Teams doing repeat work by hand', 'Find the tasks that can move into a dependable workflow.'],
+    ['Businesses improving customer experience', 'Make each step clear, from first contact to delivery.'],
+    ['Leaders who need a clearer view', 'See what is moving, what is waiting, and who owns it.'],
   ];
+  const steps = [
+    ['Map the workflow', 'Requests and handoffs', 77],
+    ['Design the experience', 'Customer and staff journeys', 65],
+    ['Connect the tools', 'Software and automation', 60],
+    ['Test the system', 'Real tasks and exceptions', 47],
+    ['Plan the handoff', 'Ownership and next steps', 28],
+  ];
+  const capabilities = [['presence', 'window'], ['automation', 'flow'], ['brand', 'palette'], ['strategy', 'plan']];
+  const fitCards = (items) => items.map(([title, description]) => `<article class="about-fit-card"><h3>${title}</h3><p>${description}</p><span class="about-card-ticks" aria-hidden="true"></span></article>`).join('');
+
   return `<section id="connection" class="section section--about" aria-labelledby="about-title">
     <div class="wrap about-layout" id="about">
-      <div class="about-copy">
+      <header class="about-intro">
         ${label('About SIXOLAB')}
         <h2 id="about-title">Business systems<br><em>that work together.</em></h2>
         <p class="section-intro">SIXOLAB brings technology, creative work, and strategic direction together to build websites, software, brands, and workflows.</p>
-        <ul class="about-approach" role="list">
-          ${approach.map(([glyph, title, description]) => `<li><span class="panel-icon">${icon(glyph)}</span><div><h3>${title}</h3><p>${description}</p></div></li>`).join('')}
-        </ul>
-        <div class="actions">${action('Explore Our Company', '/company/', 'primary', 'up')}${action('Assess a Workflow', '/discover/', 'secondary')}</div>
+      </header>
+      <div class="about-audience">
+        <div class="about-fit-column">${fitCards(audience.slice(0, 2))}</div>
+        <div class="about-core">
+          <h3>A connected workflow</h3>
+          <ol class="about-core-flow" role="list">
+            <li>${icon('person')}<span>Request</span></li>
+            <li>${icon('layers')}<span>Delivery</span></li>
+            <li>${icon('graph')}<span>Reporting</span></li>
+          </ol>
+        </div>
+        <div class="about-fit-column">${fitCards(audience.slice(2))}</div>
       </div>
-      <figure class="about-visual" data-visual>
-        <div class="about-visual-orbit about-visual-orbit--outer" aria-hidden="true"><i></i><i></i></div>
-        <div class="about-visual-orbit about-visual-orbit--inner" aria-hidden="true"><i></i></div>
-        <img class="about-emblem" src="/assets/sculpture.png" width="525" height="645" loading="lazy" decoding="async" alt="SIXOLAB monogram sculpted in dark metal with orange edge lighting" data-source="SIXOLAB design blueprint" data-subject="SIXOLAB monogram">
-      </figure>
+
+      <div class="about-roadmap">
+        <h3>How we build<br>your system</h3>
+        <div class="about-roadmap-visual">
+          <canvas aria-hidden="true"></canvas>
+          <ol class="about-roadmap-steps" role="list">
+            ${steps.map(([title, description, level]) => `<li style="--step-y:${level}%"><div class="about-roadmap-caption"><h4>${title}</h4><p>${description}</p></div><span class="about-roadmap-node" aria-hidden="true"></span></li>`).join('')}
+          </ol>
+        </div>
+        <div class="actions">${action('Assess a Workflow', '/discover/', 'primary')}${action('Explore Our Company', '/company/', 'secondary', 'up')}</div>
+      </div>
+
+      <div class="about-build">
+        <h3>What we build</h3>
+        <div class="about-capabilities">
+          ${capabilities.map(([id, visual]) => {
+            const { title, outcome } = moduleById[id];
+            return `<a class="about-capability" href="/capabilities/${id}/"><div class="about-capability-copy"><h4>${title}</h4><p>${outcome}</p></div><span class="about-capability-art about-capability-art--${visual}" aria-hidden="true"><i></i><i></i><i></i></span>${icon('up')}</a>`;
+          }).join('')}
+        </div>
+        <div class="actions">${action('Explore All Capabilities', '/capabilities/', 'primary', 'up')}</div>
+      </div>
     </div>
   </section>`;
 }
