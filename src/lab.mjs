@@ -1,4 +1,4 @@
-﻿import { $, all, button, field, link, copyText, money, number, read, save } from './ui.mjs';
+﻿import { $, all, button, field, link, copyText, money, number, read, save, sitePath } from './ui.mjs';
 import { calculateScenario, normalizeScenario, scenarioDefault, scenarioFields, SCENARIO_VERSION } from './model.mjs';
 
 const kpis = {
@@ -131,7 +131,7 @@ export function mountLab(root) {
       status.textContent = 'Example restored.';
     }
     if (action === 'share' && form.reportValidity()) {
-      const url = new URL('/connect/#lab', location.origin);
+      const url = new URL(sitePath('/connect/#lab'), location.href);
       url.searchParams.set('scenario', JSON.stringify({ version: SCENARIO_VERSION, ...assumptions }));
       if (await copyText(url.href)) status.textContent = 'Scenario link copied.';
       else status.textContent = url.href;

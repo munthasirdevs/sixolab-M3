@@ -1,4 +1,4 @@
-﻿import { $, button, download, escape, field, number, option, read } from './ui.mjs';
+﻿import { $, button, download, escape, field, number, option, read, loadConfig, sitePath } from './ui.mjs';
 import { calculateScenario, CONSENT_VERSION } from './model.mjs';
 import { moduleById } from './catalog.mjs';
 
@@ -35,7 +35,7 @@ export function mountInquiry(root) {
       <div data-inquiry-attachments>${Object.entries(available).filter(([, value]) => value).map(([key]) => attachmentChoice(key, attached.has(key))).join('') || '<p class="hint">Build a blueprint, complete an assessment, or explore a scenario to attach it here.</p>'}</div>
     </div>
     <label class="choice"><input type="checkbox" name="consent" required> I agree to be contacted about this inquiry and to share the context I selected.</label>
-    <p class="fine-print">See the <a class="text-link" href="/privacy/">privacy notice</a> for how your information is handled.</p>
+    <p class="fine-print">See the <a class="text-link" href="${sitePath('/privacy/')}">privacy notice</a> for how your information is handled.</p>
     <div hidden><label>Leave this field empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <div class="tool-links"><button type="submit" class="button button--primary">Send Inquiry</button>${button('Download Draft', 'download')}</div>
     <p class="status" role="status"></p>
@@ -68,7 +68,7 @@ export function mountInquiry(root) {
     const fd = new FormData(form);
     const values = Object.fromEntries(fd);
     delete values.attachment;
-    return { ...values, consent: fd.has('consent'), consentVersion: CONSENT_VERSION, source: location.pathname, context: Object.fromEntries(fd.getAll('attachment').filter((key) => Object.hasOwn(available, key)).map((key) => [key, available[key]])) };
+    return { ...values, consent: fd.has('consent'), consentVersion: CONSENT_VERSION, source: document.documentElement.dataset.route, context: Object.fromEntries(fd.getAll('attachment').filter((key) => Object.hasOwn(available, key)).map((key) => [key, available[key]])) };
   }
 
   form.addEventListener('click', (event) => {
@@ -82,7 +82,8 @@ export function mountInquiry(root) {
       const dataToSend = payload();
       const serialized = JSON.stringify(dataToSend);
       if (serialized !== attempt.serialized) attempt = { serialized, id: globalThis.crypto?.randomUUID?.() || '' };
-      const response = await fetch('/api/discovery/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...dataToSend, requestId: attempt.id }) });
+      if (!(await loadConfig()).serverAvailable) throw new Error('Online submission is unavailable. Download your draft or contact SIXOLAB on LinkedIn.');
+      const response = await fetch(sitePath('/api/discovery/leads'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...dataToSend, requestId: attempt.id }) });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.reference) throw new Error(data?.error || 'Online submission is unavailable. Download your draft or contact SIXOLAB on LinkedIn.');
       status.textContent = 'Inquiry received. Reference ' + data.reference + '.';

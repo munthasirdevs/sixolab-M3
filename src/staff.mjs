@@ -1,4 +1,4 @@
-﻿import { $, button, escape, field, option } from './ui.mjs';
+﻿import { $, button, escape, field, option, loadConfig, sitePath } from './ui.mjs';
 
 export function mountStaff(root) {
   root.innerHTML = `<section class="panel"><h2>Lead inbox</h2><form class="tool-form" data-auth>${field('Staff access token', '<input name="token" type="password" required autocomplete="current-password">')}<div><button class="button button--primary" type="submit">Open Inbox</button></div></form>
@@ -7,7 +7,8 @@ export function mountStaff(root) {
   let token = '', selected = '', stages = [];
 
   async function query(path = '', method = 'GET', body) {
-    const response = await fetch('/api/admin/leads' + path, { method, headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    if (!(await loadConfig()).serverAvailable) throw new Error('Open the site through the SIXOLAB server to access the staff inbox.');
+    const response = await fetch(sitePath('/api/admin/leads' + path), { method, headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     return data;

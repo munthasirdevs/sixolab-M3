@@ -1,4 +1,4 @@
-﻿import { $, all, button, download, escape, field, link, number, option, read, save } from './ui.mjs';
+﻿import { $, all, button, download, escape, field, link, number, option, read, save, sitePath } from './ui.mjs';
 import { moduleList, moduleById } from './catalog.mjs';
 import { calculateScenario, normalizeScenario } from './model.mjs';
 
@@ -62,7 +62,7 @@ export function mountBuilder(root) {
   root.innerHTML = `<details class="panel builder-context" open><summary>Business context and KPI goals</summary><div class="field-grid">
     ${field('Business stage', `<select name="stage" data-context>${defaultStages.map((stage) => option(stage, stage, state.context.stage)).join('')}</select>`)}
     ${quick.map(([name, title, type]) => field(title, type === 'textarea' ? `<textarea name="${name}" maxlength="900" data-context>${escape(state.context[name])}</textarea>` : `<input name="${name}" maxlength="150" value="${escape(state.context[name])}" data-context>`)).join('')}
-    </div><div class="tool-links"><label class="choice"><input type="checkbox" data-scenario ${state.includeScenario ? 'checked' : ''}> Attach saved scenario</label><a class="text-link" href="/connect/#lab">Open Transformation Lab</a></div><p class="hint" data-scenario-note></p></details>
+    </div><div class="tool-links"><label class="choice"><input type="checkbox" data-scenario ${state.includeScenario ? 'checked' : ''}> Attach saved scenario</label><a class="text-link" href="${sitePath('/connect/#lab')}">Open Transformation Lab</a></div><p class="hint" data-scenario-note></p></details>
     <div class="builder-layout">
       <aside class="panel builder-catalog"><h3>Modules</h3>${field('Search modules', '<input type="search" data-module-search placeholder="Search modules">')}<p class="hint">Add a module or drag it onto the canvas.</p><div class="builder-catalog-list"></div></aside>
       <div class="panel builder-center"><h3 class="sr-only">Blueprint canvas</h3><div class="canvas-tools" aria-label="Canvas controls">
@@ -378,6 +378,7 @@ export function mountBuilder(root) {
   render();
   if (known(incoming)) {
     add(incoming);
+    if (location.protocol === 'file:') return;
     const currentUrl = new URL(location.href);
     currentUrl.searchParams.delete('add');
     history.replaceState(history.state, '', currentUrl);
