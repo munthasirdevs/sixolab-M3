@@ -12,7 +12,7 @@ const port = Number(process.env.PORT ?? 4173);
 const host = process.env.SIXOLAB_HOST ?? '127.0.0.1';
 const primaryRoutes = ['', 'build', 'discover', 'capabilities', 'company', 'ecosystem', 'work', 'work/famewoven', 'connect', 'privacy', 'staff'];
 const routes = new Set([...primaryRoutes, ...moduleList.map(({ id }) => 'capabilities/' + id)]);
-const clientModules = new Set(['main', 'ui', 'model', 'lab', 'catalog', 'catalog-ui', 'builder', 'discovery', 'inquiry', 'staff']);
+const clientModules = new Set(['main', 'ui', 'paths', 'model', 'lab', 'catalog', 'catalog-ui', 'builder', 'discovery', 'inquiry', 'staff']);
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const leadTypes = ['project', 'workflow', 'founder', 'partnership'];
 const stages = ['New', 'Reviewing', 'Discovery Scheduled', 'Qualified', 'Proposal', 'Won', 'Lost', 'Nurture'];
@@ -54,6 +54,7 @@ function approvedBooking(value) {
   } catch { return null; }
 }
 const config = {
+  serverAvailable: true,
   booking: approvedBooking(process.env.SIXOLAB_CALENDLY_URL),
   portrait: approvedImage(process.env.SIXOLAB_FOUNDER_IMAGE),
   desktop: approvedImage(process.env.SIXOLAB_WORK_DESKTOP),
@@ -195,6 +196,14 @@ async function api(request, response, pathname) {
 
 function serve(request, response, pathname) {
   if (!['GET', 'HEAD'].includes(request.method)) throw failure(405, 'Method unavailable.');
+  if (pathname === '/assets/config.json') return json(response, 200, config);
+  if (pathname.endsWith('/index.html')) {
+    const directory = pathname.slice(0, -'index.html'.length);
+    if (routes.has(directory.slice(1, -1))) {
+      response.writeHead(308, { Location: directory + new URL(request.url, 'http://localhost').search });
+      return response.end();
+    }
+  }
   const route = pathname.replace(/^\/|\/$/g, '');
   let file;
   if (routes.has(route)) {

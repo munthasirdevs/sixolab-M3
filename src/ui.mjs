@@ -1,4 +1,17 @@
-﻿export const $ = (selector, root = document) => root.querySelector(selector);
+import { relativeSitePath } from './paths.mjs';
+
+export const sitePath = (path) => relativeSitePath(path, document.documentElement.dataset.root);
+
+let configRequest;
+export function loadConfig() {
+  if (location.protocol === 'file:') return Promise.resolve({});
+  configRequest ??= fetch(sitePath('/assets/config.json'))
+    .then((response) => response.ok ? response.json() : {})
+    .catch(() => ({}));
+  return configRequest;
+}
+
+export const $ = (selector, root = document) => root.querySelector(selector);
 export const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 export const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 export const money = (number) => 'BDT ' + new Intl.NumberFormat('en-BD', { maximumFractionDigits: 0 }).format(number);
@@ -19,7 +32,7 @@ export const save = (key, value) => {
 export const option = (value, text, selected) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`;
 export const field = (label, input, wide = false) => `<label class="field${wide ? ' field--wide' : ''}"><span>${label}</span>${input}</label>`;
 export const button = (copy, id, style = 'quiet') => `<button type="button" class="button button--${style} button--small" data-action="${id}">${copy}</button>`;
-export const link = (copy, href, style = 'secondary') => `<a href="${href}" class="button button--${style}">${copy}${arrow}</a>`;
+export const link = (copy, href, style = 'secondary') => `<a href="${sitePath(href)}" class="button button--${style}">${copy}${arrow}</a>`;
 export const choices = (title, name, items, checked) => `<fieldset><legend>${title}</legend><div class="form-choices">${items.map((item) => `<label class="choice"><input type="checkbox" name="${name}" value="${escape(item)}"${checked.includes(item) ? ' checked' : ''}> ${escape(item)}</label>`).join('')}</div></fieldset>`;
 
 export function download(filename, data, type = 'application/json') {
