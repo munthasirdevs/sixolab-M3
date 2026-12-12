@@ -1,21 +1,27 @@
-﻿import { $, all, escape, field, link, option } from './ui.mjs';
+﻿import { $, all, escape, field, link } from './ui.mjs';
 import { moduleList, relationships } from './catalog.mjs';
 
 export function mountCatalog(root) {
-  root.innerHTML = `<div class="catalog-toolbar">
+  const categories = ['', ...new Set(moduleList.map(item => item.category))];
+  root.innerHTML = `<div class="directory"><div>
     ${field('Search capabilities', '<input type="search" name="query" placeholder="Try automation or analytics">')}
-    ${field('Filter by category', `<select name="category">${option('', 'All categories')}${moduleList.map((item) => option(item.category, item.category)).join('')}</select>`)}
-  </div><p class="hint" role="status"></p><div class="catalog-grid"></div>`;
+    <div class="category-list" role="group" aria-label="Categories">${categories.map((name,i) =>
+      `<button type="button" data-category="${i}" aria-pressed="${!i}">${escape(name || 'All categories')}</button>`).join('')}</div>
+    </div><div><p class="hint" role="status"></p><div class="results"></div></div></div>`;
   const query = $('[name="query"]', root);
-  const category = $('[name="category"]', root);
+  let category = '';
   function render() {
     const term = query.value.trim().toLowerCase();
-    const matches = moduleList.filter((item) => (!category.value || category.value === item.category) && [item.title, item.problem, item.category, item.examples].some((text) => text.toLowerCase().includes(term)));
+    const matches = moduleList.filter((item) => (!category || category === item.category) && [item.title, item.problem, item.category, item.examples].some((text) => text.toLowerCase().includes(term)));
     $('.hint', root).textContent = matches.length + (matches.length === 1 ? ' capability' : ' capabilities');
-    $('.catalog-grid', root).innerHTML = matches.map((item) => `<article class="panel catalog-card"><small>${escape(item.category)}</small><h2>${escape(item.title)}</h2><p>${escape(item.outcome)}</p><div class="tool-links">${link('View Capability', '/capabilities/' + item.id + '/')}</div></article>`).join('');
+    $('.results', root).innerHTML = matches.map(item => `<article><small>${escape(item.category)}</small><h2>${escape(item.title)}</h2><p>${escape(item.outcome)}</p>${link('View capability', '/capabilities/' + item.id + '/')}</article>`).join('') || '<p>Try another category or clear your search.</p>';
   }
   query.addEventListener('input', render);
-  category.addEventListener('change', render);
+  all('[data-category]', root).forEach(button => button.onclick = () => {
+    category = categories[button.dataset.category];
+    all('[data-category]', root).forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    render();
+  });
   render();
 }
 

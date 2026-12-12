@@ -18,10 +18,10 @@ export function mountInquiry(root) {
     module: () => moduleById[available.module.id].title,
   };
 
-  const attachmentText = (key) => names[key] + ' ? ' + descriptions[key]();
+  const attachmentText = (key) => names[key] + ' · ' + descriptions[key]();
   const attachmentChoice = (key, checked) => `<label class="choice"><input type="checkbox" name="attachment" value="${key}" ${checked ? 'checked' : ''}> <span>${escape(attachmentText(key))}</span></label>`;
 
-  root.innerHTML = `<section class="panel" aria-labelledby="inquiry-heading"><h2 id="inquiry-heading" tabindex="-1">Your inquiry</h2>
+  root.innerHTML = `<section class="panel" aria-labelledby="inquiry-heading"><h2 class="sr-only" id="inquiry-heading" tabindex="-1">Your inquiry</h2>
   <form class="tool-form">
     ${field('Conversation type', `<select name="type">${types.map(([id, title]) => option(id, title, params.get('type') || (attached.has('assessment') ? 'workflow' : 'project'))).join('')}</select>`)}
     <div class="field-grid">

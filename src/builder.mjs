@@ -59,17 +59,18 @@ export function mountBuilder(root) {
     ['business', 'Business type', 'text'], ['team', 'Team size', 'text'], ['objectives', 'Business priorities', 'textarea'], ['systems', 'Existing systems', 'textarea'],
     ['kpi', 'KPI goal', 'text'], ['target', 'Target or baseline', 'text'], ['notes', 'Blueprint notes', 'textarea'],
   ];
-  root.innerHTML = `<details class="panel builder-context" open><summary>Business context and KPI goals</summary><div class="field-grid">
+  root.innerHTML = `<header class="studio-head"><div><h1>Business Builder<span class="accent">.</span></h1><p>Map how your tools work together, then export a brief for your team.</p></div>${button('How to build', 'tour')}</header>
+    <details class="panel builder-context"><summary>Project goals &amp; saved scenario · Optional</summary><div class="field-grid">
     ${field('Business stage', `<select name="stage" data-context>${defaultStages.map((stage) => option(stage, stage, state.context.stage)).join('')}</select>`)}
     ${quick.map(([name, title, type]) => field(title, type === 'textarea' ? `<textarea name="${name}" maxlength="900" data-context>${escape(state.context[name])}</textarea>` : `<input name="${name}" maxlength="150" value="${escape(state.context[name])}" data-context>`)).join('')}
     </div><div class="tool-links"><label class="choice"><input type="checkbox" data-scenario ${state.includeScenario ? 'checked' : ''}> Attach saved scenario</label><a class="text-link" href="${sitePath('/connect/#lab')}">Open Transformation Lab</a></div><p class="hint" data-scenario-note></p></details>
     <div class="builder-layout">
-      <aside class="panel builder-catalog"><h3>Modules</h3>${field('Search modules', '<input type="search" data-module-search placeholder="Search modules">')}<p class="hint">Add a module or drag it onto the canvas.</p><div class="builder-catalog-list"></div></aside>
-      <div class="panel builder-center"><h3 class="sr-only">Blueprint canvas</h3><div class="canvas-tools" aria-label="Canvas controls">
+      <aside class="panel builder-catalog"><h3>01 · Add modules</h3>${field('Search modules', '<input type="search" data-module-search placeholder="Search modules">')}<p class="hint">Choose a tool below or drag it onto the map. A check means it’s already on the map.</p><div class="builder-catalog-list"></div></aside>
+      <div class="panel builder-center"><h3>02 · Arrange your map</h3><p class="hint">Drag modules to move them. Select one to edit inputs. Dashed lines need review.</p><div class="canvas-tools" aria-label="Canvas controls">
         ${button('Zoom in', 'zoom-in')}${button('Zoom out', 'zoom-out')}${button('Fit to view', 'fit')}${button('Undo', 'undo')}${button('Redo', 'redo')}${button('Reset', 'reset')}
         </div>
-        <div class="graph-window"><div class="graph-world"><svg class="graph-edges" viewBox="0 0 1100 850" aria-hidden="true"></svg><div class="graph-nodes"></div></div><div class="graph-empty">Add a module to start a blueprint.</div></div>
-        <div class="graph-roster" aria-label="Selected modules"></div><button type="button" class="button button--secondary mobile-inspect" data-action="inspect" hidden>Inspect Selected Module</button><div class="status" role="status"></div>
+        <div class="graph-window"><div class="graph-world"><svg class="graph-edges" viewBox="0 0 1100 850" aria-hidden="true"></svg><div class="graph-nodes"></div></div><div class="graph-empty">Choose your first module from step 01.</div></div>
+        <div class="graph-roster" aria-label="Selected modules"></div><button type="button" class="button button--secondary mobile-inspect" data-action="inspect" hidden>03 · Edit inputs &amp; notes</button><div class="status" role="status"></div>
       </div>
       <aside class="panel builder-inspector" aria-label="Module inspector"></aside>
     </div>
@@ -108,7 +109,7 @@ export function mountBuilder(root) {
     if (dialog.open) $('.inspector-message', dialog).textContent = copy;
   }
 
-  function updateTransform() { world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.scale})`; }
+  function updateTransform() { graph.style.touchAction = view.auto ? "pan-y" : "none"; world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.scale})`; }
 
   function fit() {
     const pts = state.nodes;
@@ -165,14 +166,14 @@ export function mountBuilder(root) {
     const node = state.nodes.find(({ id }) => id === current);
     inspectButton.hidden = !node;
     if (!node && dialog.open) dialog.close();
-    if (!node) { inspector.innerHTML = '<h3>Module inspector</h3><p>Select a module to inspect its inputs and connections.</p>'; return; }
+    if (!node) { inspector.innerHTML = '<h3>03 · Connect inputs</h3><p>Select a module to inspect its inputs and connections.</p>'; return; }
     const entry = moduleById[node.id];
     const deps = dependencies(state).filter(({ to }) => to === node.id);
     const stateLabel = deps.some(({ present }) => !present) ? 'Missing input' : node.notes ? 'Configured' : 'Selected';
     const edgeOptions = state.nodes.filter(({ id }) => id !== node.id && !state.edges.some(({ from, to }) => from === id && to === current));
     const links = state.edges.filter(({ to }) => to === current);
-    inspector.innerHTML = `<span class="node-type">${stateLabel} · ${entry.category}</span><h3>${entry.title}</h3>
-      <dl><div><dt>Problem</dt><dd>${entry.problem}</dd></div><div><dt>Possible scope</dt><dd>${entry.examples}</dd></div><div><dt>Inputs</dt><dd>${entry.inputs}</dd></div><div><dt>Integrations to verify</dt><dd>${entry.integrations}</dd></div><div><dt>KPI</dt><dd>${entry.kpi}</dd></div></dl>
+    inspector.innerHTML = `<h3>03 · Connect inputs</h3><span class="node-type">${stateLabel} · ${entry.category}</span><h3>${entry.title}</h3>
+      <details><summary>What this module does</summary><dl><div><dt>Problem</dt><dd>${entry.problem}</dd></div><div><dt>Possible scope</dt><dd>${entry.examples}</dd></div><div><dt>Inputs</dt><dd>${entry.inputs}</dd></div><div><dt>Integrations to verify</dt><dd>${entry.integrations}</dd></div><div><dt>KPI</dt><dd>${entry.kpi}</dd></div></dl></details>
       ${deps.filter(({ confirmed }) => !confirmed).map(({ from, present }) => `<div class="tool-note">${moduleById[from].title} → ${entry.title}<br>${present ? 'Suggested connection' : 'Input to evaluate'} ${!present ? button('Add dependency', 'dep-' + from) : button('Confirm', 'confirm-' + from)}</div>`).join('')}
       ${edgeOptions.length ? field('Connect an input', `<select data-edge-from>${option('', 'Choose a source')}${edgeOptions.map(({ id }) => option(id, moduleById[id].title)).join('')}</select>`) + button('Add connection', 'edge') : ''}
       ${links.map(({ from, status }) => `<div class="tool-note">${moduleById[from].title} → ${entry.title}<br>${status === 'confirmed' ? 'Confirmed' : 'Unverified connection'} ${button('Remove connection', 'unlink-' + from)}</div>`).join('')}
@@ -184,7 +185,7 @@ export function mountBuilder(root) {
     const summary = $('.builder-output', root);
     const questions = openQuestions(state);
     const scenario = state.includeScenario && state.scenario ? calculateScenario(state.scenario) : null;
-    summary.innerHTML = `<h2 id="blueprint-summary">Blueprint summary</h2>
+    summary.innerHTML = `<h2 id="blueprint-summary">04 · Review your blueprint</h2><p>Business stage · ${escape(state.context.stage)}</p>
       <p>${state.nodes.length} selected ${state.nodes.length === 1 ? 'module' : 'modules'} · ${state.edges.length} ${state.edges.length === 1 ? 'connection' : 'connections'}.</p>
       ${Object.entries(state.context).filter(([key, value]) => value.trim() && key !== 'stage').map(([key, value]) => `<p><strong>${({ business: 'Business', team: 'Team size', objectives: 'Priorities', systems: 'Existing systems', kpi: 'KPI goal', target: 'KPI target', notes: 'Notes' })[key]}</strong> ${escape(value)}</p>`).join('')}
       ${state.nodes.length ? '<h3>Modules</h3><ul>' + state.nodes.map(({ id, notes }) => '<li>' + moduleById[id].title + (notes ? ' · ' + escape(notes) : '') + '</li>').join('') + '</ul>' : ''}
@@ -196,6 +197,8 @@ export function mountBuilder(root) {
   }
 
   function render() {
+    for (const control of all('[data-action^="zoom"],[data-action="fit"]', root)) control.disabled = !state.nodes.length;
+    $('[data-scenario]', root).disabled = !state.includeScenario && !read('scenario', null);
     if (!state.nodes.some(({ id }) => id === current)) current = state.nodes[0]?.id ?? '';
     renderCatalog();
     renderGraph();
@@ -210,17 +213,23 @@ export function mountBuilder(root) {
 
   function sync() { if (!persist()) say('Local storage is unavailable. Export a copy to keep your work.'); }
 
-  function add(id, point = null) {
+  function add(id, point = null, keepSelection = false) {
     if (!known(id)) return;
-    current = id;
+    if (!keepSelection) current = id;
+    if (!point) view.auto = true;
     if (!state.nodes.some((node) => node.id === id)) {
       commit();
-      const cells = Array.from({ length: 12 }, (_, i) => [28 + i % 3 * 175, 38 + Math.floor(i / 3) * 83]);
-      const [x, y] = cells.find(([a, b]) => !state.nodes.some((node) => Math.abs(node.x - a) < 15 && Math.abs(node.y - b) < 15)) ?? [28, 38];
+      const cells = Array.from({ length: 27 }, (_, i) => [28 + i % 3 * 175, 38 + Math.floor(i / 3) * 83]);
+      const [x, y] = cells.find(([a, b]) => !state.nodes.some((node) => Math.abs(node.x - a) < canvas.nodeWidth && Math.abs(node.y - b) < canvas.nodeHeight)) ?? [28, 38];
+      if (point) {
+        point.x = bound(point.x, canvas.width - canvas.nodeWidth);
+        point.y = bound(point.y, canvas.height - canvas.nodeHeight);
+        if (state.nodes.some(node => Math.abs(node.x - point.x) < canvas.nodeWidth && Math.abs(node.y - point.y) < canvas.nodeHeight)) point = null;
+      }
       state.nodes.push({ id, x: bound(point?.x ?? x, canvas.width - canvas.nodeWidth), y: bound(point?.y ?? y, canvas.height - canvas.nodeHeight), notes: '' });
       view.auto = !point;
-      sync();
       say(moduleById[id].title + ' added.');
+      sync();
     }
     render();
   }
@@ -247,15 +256,18 @@ export function mountBuilder(root) {
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (clickedModule) {
       add(clickedModule.dataset.add);
-      $(`[data-add="${clickedModule.dataset.add}"]`, root)?.focus();
+      $(`[data-add="${clickedModule.dataset.add}"]`, root)?.focus({ preventScroll: true });
+      if (compact.matches) graph.scrollIntoView({ block: "center" });
     }
     if (clickedNode && !moved) {
+      if (clickedNode.dataset.roster) view.auto = true;
       current = clickedNode.dataset.node || clickedNode.dataset.roster;
       renderGraph();
       renderInspector();
       const selector = clickedNode.dataset.node ? 'data-node' : 'data-roster';
       $(`[${selector}="${current}"]`, root)?.focus({ preventScroll: true });
     }
+    if (action === 'tour') startTour();
     if (action === 'inspect' && compact.matches) {
       $('.inspector-dialog-body', dialog).append(inspector);
       $('.inspector-message', dialog).textContent = '';
@@ -267,7 +279,7 @@ export function mountBuilder(root) {
     if (action === 'export') download('sixolab-blueprint.json', exported(state));
     if (action === 'print') print();
     if (action === 'edge') connect($('[data-edge-from]', root).value);
-    if (action?.startsWith('dep-')) add(action.slice(4));
+    if (action?.startsWith('dep-')) add(action.slice(4), null, true);
     if (action?.startsWith('confirm-')) connect(action.slice(8));
     if (action?.startsWith('unlink-')) {
       const id = action.slice(7);
@@ -288,11 +300,11 @@ export function mountBuilder(root) {
       say('Blueprint reset.'); sync(); render();
     }
     if (action === 'undo' && previous.length) {
-      later.push(structuredClone(state)); state = previous.pop();
+      later.push(structuredClone(state)); state = previous.pop(); view.auto = true;
       say('Change undone.'); sync(); render();
     }
     if (action === 'redo' && later.length) {
-      previous.push(structuredClone(state)); state = later.pop();
+      previous.push(structuredClone(state)); state = later.pop(); view.auto = true;
       say('Change restored.'); sync(); render();
     }
   });
@@ -337,7 +349,7 @@ export function mountBuilder(root) {
   graph.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     const target = event.target.closest('[data-node]');
-    if (!target && event.pointerType === 'touch') return;
+    if (!target && event.pointerType === 'touch' && view.auto) return;
     const node = target ? state.nodes.find(({ id }) => id === target.dataset.node) : null;
     drag = { id: event.pointerId, target, node, firstX: event.clientX, firstY: event.clientY, x: node?.x ?? view.x, y: node?.y ?? view.y, before: null };
     moved = false;
@@ -365,6 +377,12 @@ export function mountBuilder(root) {
   });
   function finishDrag() {
     if (!drag) return;
+    if (drag.before && state.nodes.some(other => other !== drag.node && Math.abs(other.x - drag.node.x) < canvas.nodeWidth && Math.abs(other.y - drag.node.y) < canvas.nodeHeight)) {
+      Object.assign(drag.node, { x: drag.x, y: drag.y });
+      drag.before = null;
+      say('Modules need separate spaces. Try a clear spot.');
+      renderGraph();
+    }
     if (drag.before) { commit(drag.before); sync(); $('[data-action="undo"]', root).disabled = false; $('[data-action="redo"]', root).disabled = true; }
     drag = null;
     graph.classList.remove('is-panning');
@@ -375,7 +393,39 @@ export function mountBuilder(root) {
   graph.addEventListener('pointerleave', () => { if (!moved) finishDrag(); });
   new ResizeObserver(() => { if (view.auto) fit(); }).observe(graph);
 
+  const steps = [
+    ['Project goals', 'Set the context', 'Open Project goals to add priorities, a target and existing tools. You can attach a scenario saved in the Transformation Lab. These details appear in your brief.'],
+    ['＋ Module   →   ✓ Added', 'Choose a module', 'Search by tool or category. Tap a result or drag it onto the map. Choose a second module to see how they can work together.'],
+    ['Zoom in   ·   Fit to view', 'Arrange your map', 'Drag modules to move them. Zoom in and drag the background to pan. Fit to view brings everything back. Undo and Redo also cover moves and resets.'],
+    ['Input   ⇢   Module   →   Confirm', 'Connect your tools', 'Select the module that receives the input. On a phone, tap Edit inputs & notes. Add any missing dependency, then confirm the dashed suggestion to make it solid. Custom connections stay dashed for review.'],
+    ['Notes   →   Summary   →   Export', 'Review and share', 'Add module notes and review open questions in step 04. Changes save on this device when storage is available. Export a JSON copy, print your summary or bring it to a scope discussion.']
+  ];
+  const guide = document.createElement('dialog');
+  guide.className = 'tour panel';
+  guide.setAttribute('aria-labelledby', 'tour-title');
+  root.append(guide);
+  let step;
+  function showStep() {
+    const [example, title, copy] = steps[step];
+    guide.dataset.step = step;
+    guide.innerHTML = `<small>BUILDER GUIDE / 0${step+1} OF 0${steps.length}</small>
+      <div class="example"><span>${example}</span></div><h2 id="tour-title" tabindex="-1">${title}</h2><p>${copy}</p>
+      <nav>${button('Skip', 'skip')}${step ? button('Back', 'back') : ''}${button(step === steps.length-1 ? 'Start building' : 'Next', 'next')}</nav>`;
+    if (!guide.open) guide.showModal();
+    $('h2', guide).focus();
+    guide.scrollTop = 0;
+  }
+  function startTour() { step = 0; showStep(); }
+  guide.onclick = event => {
+    const action = event.target.closest('button')?.dataset.action;
+    if (!action) return;
+    if (action === 'skip' || (action === 'next' && step === steps.length-1)) return guide.close();
+    step += action === 'back' ? -1 : 1;
+    showStep();
+  };
+  guide.onclose = () => save('builder-guide-v1', true);
   render();
+  if (!read('builder-guide-v1', false)) startTour();
   if (known(incoming)) {
     add(incoming);
     if (location.protocol === 'file:') return;
