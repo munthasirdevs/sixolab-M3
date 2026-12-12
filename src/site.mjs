@@ -38,9 +38,11 @@ function nav(route) {
 }
 
 function footer() {
-  return `<footer class="site-footer"><div class="wrap"><div class="footer-top">${brand()}<p>End to End. Simplified.</p>
-    <a href="#top" class="text-link">Back to top ${icon('up')}</a></div>
-    <div class="footer-bottom"><span>© SIXOLAB</span><nav aria-label="Footer navigation"><a href="/discover/">Discovery</a><a href="/ecosystem/">Ecosystem</a><a href="/privacy/">Privacy</a><a href="${linkedin}">LinkedIn ${icon('up')}</a></nav><span>Dhaka, Bangladesh</span></div></div></footer>`;
+  return `<footer class="site-footer"><div class="signature">
+    <nav aria-label="Footer navigation"><a href="/">Home</a><a href="/work/">Projects</a><a href="/capabilities/">Solutions</a><a href="/connect/">Contact us</a></nav>
+    <div><a href="${linkedin}" aria-label="SIXOLAB on LinkedIn"><b>in</b></a><span>Dhaka, Bangladesh</span><a href="/privacy/">Privacy</a><span>© SIXOLAB</span></div>
+    <svg viewBox="0 0 1000 190" aria-hidden="true"><text x="0" y="158" textLength="992" lengthAdjust="spacingAndGlyphs">SIXOLAB</text></svg>
+  </div></footer>`;
 }
 
 function page(route, title, description, body) {
@@ -109,9 +111,6 @@ function caseStage() {
   return `<div class="work-stage" data-work-stage><span class="work-corner" aria-hidden="true">[ WEBSITE ]</span><div class="work-type"><strong>FameWoven<span>.</span></strong><p>Creator marketing agency</p></div><a class="work-open" href="${famewoven}" aria-label="Open the FameWoven website">${icon('up')}</a></div>`;
 }
 
-function founder() {
-  return `<div class="founder-layout"><div class="founder-art" data-founder-art aria-hidden="true">${mark()}<span class="art-cross">+</span></div><div class="founder-copy"><h2>Let’s talk about<br>what you’re building<span class="accent">.</span></h2><p class="section-intro">Bring a workflow, a project idea, or a question about where to begin.</p><div class="founder-name"><strong>Irfan Sadiq Mahi</strong><span>Founder &amp; Managing Director</span></div><div class="actions">${action('Request a Business Conversation', '/connect/?type=founder')}<a class="button button--secondary" data-booking hidden>Schedule a conversation ${icon('up')}</a></div></div></div>`;
-}
 
 const storyArches = '<div class="story-arches" aria-hidden="true"><div class="story-arch story-arch--outer"><i></i><i></i></div><div class="story-arch story-arch--inner"><i></i><i></i><i></i></div></div>';
 
@@ -204,18 +203,18 @@ const homepage = `
 </section>
 ${section('complexity', storyArches + heading('Hidden complexity', 'Where work<br><em>breaks down.</em>', 'When sales, operations, and finance work in separate tools, people fill the gaps by hand.') + disconnectedWorkflow(), 'section--story')}
 ${aboutSection()}
-${section('selected-work', heading('Selected work', 'FameWoven<span class="accent">.</span>', 'Website work for a creator marketing agency.') + caseStage() + '<div class="actions">' + action('View the Case Study', '/work/famewoven/', 'secondary', 'up') + '</div>', 'section--work')}
 ${section('ecosystem', heading('The ecosystem', 'Three disciplines.<br>One business system.', 'Technology, creative work, and strategic direction support different parts of the same business.') + overview() + '<div class="actions">' + action('Explore the Ecosystem', '/ecosystem/', 'secondary') + '</div>')}
-${section('conversations', heading('Business conversations', 'Find the right starting point.', 'Start with a project, a process that needs attention, or a partnership idea.') + cards([
-  ['layers', 'Plan a system', 'Choose modules and assemble a brief you can share.', '/build/'],
-  ['target', 'Assess a workflow', 'Estimate the workload and see where you could start.', '/discover/'],
-  ['chat', 'Discuss a partnership', 'Tell us where our work could fit together.', '/connect/?type=partnership'],
-]))}
-${section('founder', founder(), 'section--founder')}
+${section('conversations', label('Business conversations') + '<div class="routes"><h2>What brought<br>you <em>here?</em></h2><div>' + [
+  ['We spend hours on repetitive tasks.', 'Estimate the time you could save', '/discover/'],
+  ['We need our tools to work together.', 'Map your system', '/build/'],
+  ['We have a partnership in mind.', 'Tell us about your idea', '/connect/?type=partnership'],
+].map(([need, next, href], i) => `<a href="${href}"><small>0${i+1}</small><div>${need}<span>${next}</span></div>${icon('up')}</a>`).join('') + '</div></div>')}
+${section('founder', `<div class="invitation"><div>${label('A conversation with our founder')}<h2>Let’s talk.</h2></div><a href="/connect/?type=founder" aria-label="Start a conversation with the founder">${icon('up')}</a></div>
+<div class="invite-base"><p>What would you change about the way your team works? Bring one example to Irfan Sadiq Mahi, our founder.</p><div class="actions">${action('Start a conversation', '/connect/?type=founder', 'secondary')}<a class="text-link" data-booking hidden>Schedule a conversation ${icon('up')}</a></div></div>`, 'invite')}
 `;
 
 page('/', 'SIXOLAB — End to End. Simplified.', 'SIXOLAB connects technology, creative capabilities, and strategy. Explore operating scenarios, map workflows, and build a solution blueprint.', homepage);
-page('/build/', 'Business Builder | SIXOLAB', 'Assemble a preliminary business system blueprint.', intro('Business Builder', 'Build your business<br><em>brick by brick.</em>', 'Choose capabilities, connect the systems they depend on, and prepare a blueprint for a scoping conversation.') + section('builder', app('builder-app'), 'section--tool'));
+page('/build/', 'Business Builder | SIXOLAB', 'Assemble a preliminary business system blueprint.', section('builder', app('builder-app'), 'studio'));
 page('/discover/', 'Solution Discovery | SIXOLAB', 'Assess manual workflows and find a practical place to start.', intro('Solution Discovery', 'Where does the work<br><em>get stuck?</em>', 'Describe a workflow, estimate the staff time it takes, and get an initial assessment. No account or email is needed.') + section('assessment', app('discovery-app'), 'section--tool'));
 page('/capabilities/', 'Capabilities | SIXOLAB', 'Explore business systems by operational need.', intro('Capabilities', 'Systems for the way<br><em>you work.</em>', 'Explore the capabilities that can go into your business blueprint. Feasibility, integrations, and scope are reviewed for each project.', action('Open Business Builder', '/build/')) + section('catalog', app('catalog-app'), 'section--tool'));
 for (const item of moduleList) {
@@ -227,11 +226,45 @@ for (const item of moduleList) {
       [null, 'Integrations to verify', item.integrations], [null, 'Metrics to track', item.kpi],
     ]) + '<p class="fine-print">Delivery ownership and technical feasibility are confirmed during scoping.</p>'));
 }
-page('/work/', 'Selected Work | SIXOLAB', 'Explore website work completed by SIXOLAB.', intro('Selected work', 'The work in use<span class="accent">.</span>', 'A closer look at the systems and digital experiences SIXOLAB has worked on.') + section('projects', heading('Website', 'FameWoven<span class="accent">.</span>', 'Website work for a creator marketing agency.') + caseStage() + '<div class="actions">' + action('View the Case Study', '/work/famewoven/') + '</div>', 'section--tool'));
+const weave = Array.from({length: 34}, (_, i) =>
+  `<path d="M-60 ${110+i*10} C180 ${-300+i*20} 390 ${920-i*19} 780 ${40+i*12}"/>`).join('');
+page('/work/', 'Work | SIXOLAB', 'Website work for FameWoven, a creator marketing agency.', section('projects', `
+  <header>${label('Selected work')}<span>01 / Website</span></header>
+  <div class="feature">
+    <a class="weave" href="/work/famewoven/" aria-label="Explore the FameWoven case study">
+      <svg viewBox="0 0 720 560" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">${weave}</svg>
+      <span>FW</span>${icon('up')}
+    </a>
+    <div><h1>FameWoven<span class="accent">.</span></h1>
+      <p>A web presence for a creator marketing agency.</p>
+      <dl><div><dt>Sector</dt><dd>Creator marketing</dd></div><div><dt>Scope</dt><dd>Website</dd></div></dl>
+      <div class="actions">${action('View case study', '/work/famewoven/')}<a class="text-link" href="${famewoven}">Visit live site ${icon('up')}</a></div>
+    </div>
+  </div>`, 'work-index'));
 page('/work/famewoven/', 'FameWoven Case Study | SIXOLAB', 'SIXOLAB website work for FameWoven.', intro('Selected work / Website', 'FameWoven<span class="accent">.</span>', 'SIXOLAB delivered website work for FameWoven, a creator marketing agency.', action('Visit FameWoven', famewoven, 'primary', 'up') + action('View All Work', '/work/', 'secondary')) + section('project', caseStage() + cards([[null, 'Client', 'FameWoven'], [null, 'Sector', 'Creator marketing'], [null, 'SIXOLAB scope', 'Website work']]), 'section--tool'));
-page('/company/', 'Company | SIXOLAB', 'Get to know SIXOLAB and its three disciplines.', intro('Company', 'End to End.<br><em>Simplified.</em>', 'SIXOLAB is a technology-driven organization that brings technology, creative work, and strategic direction together.', action('Explore the Ecosystem', '/ecosystem/')) + section('discipline', heading('How we work', 'Three core disciplines') + overview()) + section('leadership', founder(), 'section--founder'));
+page('/company/', 'Company | SIXOLAB', 'Get to know SIXOLAB and its three disciplines.', `
+  <section class="company-intro">
+    <h1>One Team Behind<br>Your Business Systems.</h1>
+    <p>SIXOLAB brings technology, creative work and strategy together to simplify daily operations.</p>
+    ${action('Get in touch', '/connect/', 'primary', 'up')}
+    <img src="/assets/hero-connection-2172.webp" alt="A robotic hand reaching toward a human hand">
+    <p>Our three disciplines</p>
+    <a class="disciplines" href="/ecosystem/"><span>Technology</span><span>Creative</span><span>Strategy</span></a>
+    <p>Led by <a href="/connect/?type=founder">Irfan Sadiq Mahi</a>, Founder &amp; Managing Director</p>
+  </section>`);
 page('/ecosystem/', 'Ecosystem | SIXOLAB', 'Explore the SIXOLAB disciplines and verified relationships.', intro('Ecosystem', 'The relationships<br><em>behind the work.</em>', 'Explore how the SIXOLAB disciplines, technology partner, creative heritage, and client work fit together.') + section('relationships', app('ecosystem-app'), 'section--tool'));
-page('/connect/', 'Business Conversations | SIXOLAB', 'Bring a project, blueprint, assessment, or partnership idea to SIXOLAB.', intro('Connect', 'Let’s talk about what<br><em>you’re building.</em>', 'Tell us what you’re working on. Attach a blueprint or assessment if you have one.') + section('inquiry', `<div class="inquiry-layout">${app('inquiry-app')}<aside class="inquiry-side"><span class="panel-icon">${icon('chat')}</span><h2>Other ways to connect</h2><p>Find SIXOLAB on LinkedIn or open the founder’s booking calendar when available.</p><div class="actions"><a href="#lab" class="text-link">Explore the Transformation Lab ${icon('down')}</a><a href="${linkedin}" class="text-link">SIXOLAB on LinkedIn ${icon('up')}</a><a class="text-link" data-booking hidden>Open booking calendar ${icon('up')}</a></div></aside></div>`, 'section--tool') +
+page('/connect/', 'Business Conversations | SIXOLAB', 'Bring a project, blueprint, assessment, or partnership idea to SIXOLAB.', section('inquiry', `
+    <div class="contact-art" aria-hidden="true">CONTACT</div>
+    <div class="contact-grid"><aside>
+      <span class="contact-label">${icon('chat')} Contact</span><h1>Get in touch</h1>
+      <p>Have a question or a project in mind? Tell us what you’re working on.</p>
+      <div class="contact-links">
+        <a href="${linkedin}">${icon('chat')}<span>LinkedIn<small>SIXOLAB</small></span>${icon('up')}</a>
+        <a data-booking hidden>${icon('chat')}<span>Schedule a conversation</span>${icon('up')}</a>
+        <a href="#lab">${icon('layers')}<span>Transformation Lab<small>Estimate your workload</small></span>${icon('down')}</a>
+        <div>${icon('target')}<span>Our location<small>Dhaka, Bangladesh</small></span></div>
+      </div>
+    </aside>${app('inquiry-app')}</div>`, 'contact') +
   section('lab', heading('Transformation lab', 'What does manual work cost?', 'Change the assumptions to explore capacity, operating metrics, and illustrative payback.') + app('lab-app'), 'section--lab'));
 page('/privacy/', 'Privacy | SIXOLAB', 'How this website handles scenario, blueprint, and inquiry data.', intro('Privacy', 'How this site handles<br><em>your information.</em>', 'The simulator, assessment, and builder run in your browser.') + section('data-use', '<div class="prose"><h2>Browser data</h2><p>Blueprints, assessments, and simulator settings are stored locally for return visits. Shared scenario links include assumptions in the link. Avoid entering confidential information.</p><h2>Business inquiries</h2><p>When you submit a consented inquiry on an enabled installation, the site stores the contact details, message, and context you choose to attach so the team can review and reply. Use the company’s LinkedIn channel for questions about an inquiry or a deletion request.</p><a class="text-link" href="' + linkedin + '">Contact SIXOLAB on LinkedIn ' + icon('up') + '</a></div>'));
 page('/staff/', 'Staff Inbox | SIXOLAB', 'Authorized SIXOLAB lead review.', intro('Staff', 'Lead review<span class="accent">.</span>', 'Open the inquiry inbox with your staff access token.') + section('staff-inbox', app('staff-app'), 'section--tool'));
