@@ -62,11 +62,11 @@ function page(route, title, description, body) {
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://sixolab.com${home ? '/assets/hero-connection-2172.webp' : '/assets/sculpture.png'}">
+  <meta property="og:image" content="https://sixolab.com${home ? '/assets/landing-hands.png' : '/assets/sculpture.png'}">
   <link rel="canonical" href="https://sixolab.com${route}">
   <title>${title}</title>
   <link rel="icon" href="/assets/monogram.png" type="image/png">
-  ${home ? '<link rel="preload" href="/assets/hero-connection-2172.webp" as="image" imagesrcset="/assets/hero-connection-1280.webp 1280w, /assets/hero-connection-2172.webp 2172w" imagesizes="(max-width: 620px) 620px, 100vw">' : ''}
+  ${home ? '<link rel="preload" href="/assets/landing-hands.png" as="image">' : ''}
   <link rel="stylesheet" href="/assets/tailwind.css">
   <link rel="stylesheet" href="/assets/site.css">
   <script defer src="/assets/vendor/gsap.min.js"></script>
@@ -75,8 +75,8 @@ function page(route, title, description, body) {
 </head>
 <body id="top" class="min-h-screen ${home ? 'home' : ''}">
   <a class="skip-link" href="#main">Skip to content</a>
-  ${nav(route)}
-  <noscript><nav class="no-script-nav wrap" aria-label="Mobile navigation"><a href="/work/">Work</a><a href="/capabilities/">Capabilities</a><a href="/company/">Company</a><a href="/connect/">Connect</a><a href="/build/">Build Your Business</a></nav></noscript>
+  ${home ? '' : nav(route) + `
+  <noscript><nav class="no-script-nav wrap" aria-label="Mobile navigation"><a href="/work/">Work</a><a href="/capabilities/">Capabilities</a><a href="/company/">Company</a><a href="/connect/">Connect</a><a href="/build/">Build Your Business</a></nav></noscript>`}
   <main id="main" tabindex="-1">${body}</main>
   ${footer()}
   <noscript><p class="wrap no-script">Enable JavaScript to use the interactive tools.</p></noscript>
@@ -185,22 +185,31 @@ function aboutSection() {
 }
 
 const homepage = `
-<section class="hero" aria-labelledby="hero-title" data-enter>
-  <div class="hero-grain pointer-events-none" aria-hidden="true"></div>
-  <div class="wrap hero-copy">
-    <div data-enter-item>${label('Business systems engineering')}</div>
-    <h1 id="hero-title" data-enter-item>Businesses are built <span>on <em>connections.</em></span></h1>
-    <p class="hero-description" data-enter-item>We connect technology, creative capabilities, and strategic direction to help businesses build what comes next.</p>
-    <div class="actions" data-enter-item>${action('Explore the Experience', '#complexity', 'primary', 'down')}${action('Our Work', '/work/', 'secondary', 'up')}</div>
-  </div>
-  <div class="hero-visual" data-visual>
-    <div class="hero-art">
-      <img src="/assets/hero-connection-2172.webp" srcset="/assets/hero-connection-1280.webp 1280w, /assets/hero-connection-2172.webp 2172w" sizes="(max-width: 620px) 620px, 100vw" width="2172" height="724" fetchpriority="high" alt="A human hand reaches toward a robotic hand" data-source="Original generated artwork" data-subject="The connection between people and technology">
-      <span class="hero-contact" aria-hidden="true"></span>
-    </div>
-  </div>
-  <div class="wrap hero-footer"><a href="#complexity" class="scroll-link"><span>${icon('down')}</span>Scroll to explore</a><span class="hero-signoff">End to End. Simplified.</span></div>
-</section>
+<section class="landing-intro" data-enter>
+    <nav aria-label="Main navigation">
+      <a class="landing-brand" href="/">SIXOLAB<sup aria-hidden="true">™</sup></a>
+      <a href="/discover/">Insights</a>
+      <a href="/capabilities/">Solutions</a>
+      <a href="/connect/?type=project" title="Request pricing">Pricing</a>
+      <a class="login" href="/staff/">Login</a>
+      <a class="ink-link" href="/build/">Try Now</a>
+    </nav>
+    <h1><span>Bold Ideas That</span> <span>Start With Vision.</span></h1>
+    <p class="pitch">We help modern brands craft digital stories that inspire action and drive results.</p>
+    <a class="ink-link touch" href="/connect/">Get In Touch ${icon('up')}</a>
+    <div class="landing-art" role="img" aria-label="A robotic hand reaches toward a human hand"><span class="robot-hand"></span><span class="human-hand"></span></div>
+    <p class="trust">Trusted by teams of every scale</p>
+    <ul class="landing-logos">
+      <li class="mercury">Mercury</li>
+      <li>ramp ↗</li>
+      <li class="hex">HEX</li>
+      <li class="vercel">Vercel</li>
+      <li class="descript">descript</li>
+      <li class="cash"><b aria-hidden="true">$</b>Cash App</li>
+      <li class="shake">Shake<br>Shack</li>
+      <li>runway</li>
+    </ul>
+  </section>
 ${section('complexity', storyArches + heading('Hidden complexity', 'Where work<br><em>breaks down.</em>', 'When sales, operations, and finance work in separate tools, people fill the gaps by hand.') + disconnectedWorkflow(), 'section--story')}
 ${aboutSection()}
 ${section('ecosystem', heading('The ecosystem', 'Three disciplines.<br>One business system.', 'Technology, creative work, and strategic direction support different parts of the same business.') + overview() + '<div class="actions">' + action('Explore the Ecosystem', '/ecosystem/', 'secondary') + '</div>')}
