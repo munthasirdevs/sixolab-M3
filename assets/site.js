@@ -1146,7 +1146,6 @@
     location.replace(sitePath("/connect/" + location.search + "#lab"));
   }
   var header = $(".site-header");
-  var hero = $(".hero");
   var menu = $(".menu-toggle");
   var nav = $("#navigation");
   var menuOpen = false;
@@ -1165,15 +1164,12 @@
     if (event.key === "Escape" && menuOpen) toggleMenu(false, true);
   });
   matchMedia("(min-width:768px)").addEventListener("change", () => toggleMenu(false));
-  function headerState() {
-    if (!header) return;
-    const atLanding = route === "/" && scrollY <= 0;
-    header.classList.toggle("is-scrolled", route === "/" ? !atLanding : scrollY > 18);
-    if (atLanding && menuOpen) toggleMenu(false);
+  if (header) {
+    const headerState = () => header.classList.toggle("is-scrolled", scrollY > 18);
+    headerState();
+    addEventListener("pageshow", headerState);
+    addEventListener("scroll", headerState, { passive: true });
   }
-  headerState();
-  addEventListener("pageshow", headerState);
-  addEventListener("scroll", headerState, { passive: true });
   function paintAboutRoadmap(roadmap) {
     const canvas2 = $("canvas", roadmap);
     const { width, height, left, top } = canvas2.getBoundingClientRect();
@@ -1234,13 +1230,17 @@
     motion.registerPlugin(trigger);
     const mm = motion.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const intro = all("[data-enter-item]");
-      const art = $(".hero-art");
-      const contact = $(".hero-contact");
-      motion.from(intro, { y: 14, opacity: 0.65, duration: 0.72, ease: "power3.out", stagger: 0.075, clearProps: "opacity,transform" });
-      if (art && contact) {
-        motion.timeline({ defaults: { ease: "power3.out" } }).from(art, { opacity: 0.5, y: 24, duration: 1.12, clearProps: "opacity,transform" }, 0.12).from(contact, { opacity: 0, scale: 0.35, duration: 0.55, clearProps: "opacity,transform" }, 0.72);
+      const landing = $(".landing-intro");
+      if (landing) {
+        const entrance = motion.timeline({ defaults: { ease: "power3.out", clearProps: "opacity,transform" } });
+        entrance.from(all("h1 span", landing), { y: 22, opacity: 0, duration: 0.68, stagger: 0.09 }, 0).from(all(".pitch, .touch", landing), { y: 12, opacity: 0, duration: 0.55, stagger: 0.08 }, 0.2).from(all(".landing-art span", landing), {
+          xPercent: (index) => index ? 7 : -7,
+          duration: 1.45,
+          ease: "power2.inOut"
+        }, 0.05).from(all(".trust, .landing-logos li", landing), { y: 8, opacity: 0, duration: 0.45, stagger: 0.04 }, 0.65);
       }
+      const intro = all("[data-enter-item]");
+      if (intro.length) motion.from(intro, { y: 14, opacity: 0.65, duration: 0.72, ease: "power3.out", stagger: 0.075, clearProps: "opacity,transform" });
       const arches = $(".story-arches");
       if (arches) {
         motion.from(arches, { opacity: 0.55, y: 13, duration: 1.15, ease: "power3.out", clearProps: "opacity,transform", scrollTrigger: { trigger: "#complexity", start: "top 88%", once: true } });
@@ -1249,15 +1249,6 @@
       if (aboutCore) {
         motion.from(aboutCore, { opacity: 0.7, y: 10, duration: 0.86, ease: "power3.out", clearProps: "opacity,transform", scrollTrigger: { trigger: aboutCore, start: "top 90%", once: true } });
       }
-    });
-    mm.add("(min-width: 960px) and (prefers-reduced-motion: no-preference)", () => {
-      const visual = $(".hero-visual");
-      if (!hero || !visual) return;
-      motion.to(visual, {
-        y: -14,
-        ease: "none",
-        scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.8 }
-      });
     });
   }
   var mounts = [
